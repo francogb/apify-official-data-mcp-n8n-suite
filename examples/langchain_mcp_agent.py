@@ -1,4 +1,4 @@
-"""Example: Connect an AI agent to all 5 francogb Actors via Apify MCP Server."""
+"""Example: Connect an AI agent to all 7 francogb Actors via Apify MCP Server."""
 
 from __future__ import annotations
 
@@ -13,7 +13,9 @@ MCP_URL = (
     "francogb/eu-company-vat-lei-verifier,"
     "francogb/us-stock-insider-darkpool-altdata,"
     "francogb/b2b-domain-techstack-dns-email-intel,"
-    "francogb/clinical-trials-openfda-pharma-api"
+    "francogb/clinical-trials-openfda-pharma-api,"
+    "francogb/us-federal-contracts-grants-api,"
+    "francogb/global-sanctions-kyc-screening-api"
 )
 
 

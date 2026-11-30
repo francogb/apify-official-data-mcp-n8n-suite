@@ -1,0 +1,104 @@
+{
+  "name": "US Federal Contracts & Grants Weekly Monitor (USASpending + Grants.gov)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "fed-weekly-trigger",
+      "name": "Weekly Monday 09:00 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/francogb~us-federal-contracts-grants-api/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"datasets\": [\"USASPENDING_CONTRACTS\", \"GRANTS_GOV_OPPORTUNITIES\"],\n  \"keywords\": [\"cloud\", \"cybersecurity\"],\n  \"minAwardAmount\": 100000,\n  \"startDate\": \"2026-01-01\",\n  \"endDate\": \"2026-12-31\",\n  \"grantStatuses\": [\"posted\", \"forecasted\"],\n  \"maxResultsPerDataset\": 25\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "fed-http-apify",
+      "name": "Fetch US Federal Contracts & Grants (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fed-digest-line",
+              "name": "federalDigest",
+              "value": "=[{{ $json.dataset }}] {{ $json.recordId }} — {{ $json.title }} | Agency: {{ $json.awardingAgency }} | Amount: ${{ $json.awardAmountUsd || 'Open Grant' }} | {{ $json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fed-format-digest",
+      "name": "Format GovCon Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [700, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Monday 09:00 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch US Federal Contracts & Grants (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch US Federal Contracts & Grants (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Format GovCon Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "actor": "francogb/us-federal-contracts-grants-api"
+  }
+}

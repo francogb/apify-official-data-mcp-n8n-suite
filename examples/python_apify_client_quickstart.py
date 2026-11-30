@@ -1,4 +1,4 @@
-"""Quickstart script to run any of the 5 francogb Official-API Apify Actors."""
+"""Quickstart script to run any of the 7 francogb Official-API Apify Actors."""
 
 from __future__ import annotations
 
@@ -57,6 +57,25 @@ ACTOR_JOBS: dict[str, tuple[str, dict[str, Any]]] = {
             "phases": ["PHASE3"],
             "industrySponsorsOnly": True,
             "maxResultsPerDataset": 5,
+        },
+    ),
+    "federal": (
+        "francogb/us-federal-contracts-grants-api",
+        {
+            "datasets": ["USASPENDING_CONTRACTS", "USASPENDING_GRANTS", "GRANTS_GOV_OPPORTUNITIES"],
+            "keywords": ["cloud"],
+            "minAwardAmount": 100000,
+            "maxResultsPerDataset": 5,
+        },
+    ),
+    "sanctions": (
+        "francogb/global-sanctions-kyc-screening-api",
+        {
+            "queries": ["Sberbank", "Aerocaribbean Airlines", "ASML Holding"],
+            "lists": ["OFAC_SDN", "OFAC_CONSOLIDATED", "EU_SANCTIONS", "UN_SANCTIONS"],
+            "entityType": "ALL",
+            "minMatchScore": 82,
+            "enrichWithGleif": True,
         },
     ),
 }

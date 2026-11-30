@@ -1,0 +1,178 @@
+{
+  "name": "Global Sanctions & KYC Webhook Screening (OFAC, EU, UN, GLEIF)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kyc-sanctions-screen",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "sanctions-webhook-trigger",
+      "name": "Onboarding Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/francogb~global-sanctions-kyc-screening-api/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ queries: $json.body?.queries || [$json.body?.name || 'ASML Holding'], lists: ['OFAC_SDN', 'OFAC_CONSOLIDATED', 'EU_SANCTIONS', 'UN_SANCTIONS'], entityType: $json.body?.entityType || 'ALL', minMatchScore: 82, enrichWithGleif: true }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "sanctions-http-apify",
+      "name": "Screen Against OFAC, EU, UN & GLEIF (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-clear",
+              "leftValue": "={{ $json.screeningStatus }}",
+              "rightValue": "CLEAR",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "sanctions-if-clear",
+      "name": "Is Entity CLEAR?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sanctions-approved-flag",
+              "name": "complianceOutcome",
+              "value": "AUTO_CLEARED",
+              "type": "string"
+            },
+            {
+              "id": "sanctions-gleif-lei",
+              "name": "gleifLei",
+              "value": "={{ $json.gleifLei || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sanctions-branch-clear",
+      "name": "Cleared Entity Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "sanctions-escalate-flag",
+              "name": "complianceOutcome",
+              "value": "COMPLIANCE_ESCALATION",
+              "type": "string"
+            },
+            {
+              "id": "sanctions-risk",
+              "name": "riskDetail",
+              "value": "=[{{ $json.riskLevel }} | {{ $json.highestScore }}%] {{ $json.topMatchName }} ({{ ($json.matchedLists || []).join(', ') }}) — {{ $json.topMatchProgram }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "sanctions-branch-flagged",
+      "name": "Compliance Review Escalation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 400]
+    }
+  ],
+  "connections": {
+    "Onboarding Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Screen Against OFAC, EU, UN & GLEIF (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screen Against OFAC, EU, UN & GLEIF (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Is Entity CLEAR?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Entity CLEAR?": {
+      "main": [
+        [
+          {
+            "node": "Cleared Entity Output",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compliance Review Escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "actor": "francogb/global-sanctions-kyc-screening-api"
+  }
+}

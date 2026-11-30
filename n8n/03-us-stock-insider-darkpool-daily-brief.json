@@ -1,0 +1,161 @@
+{
+  "name": "US Stock Insider & Dark Pool Daily Brief (SEC + FINRA)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 22 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "stocks-weekday-trigger",
+      "name": "Weekdays 22:30 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/francogb~us-stock-insider-darkpool-altdata/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"tickers\": [\"AAPL\", \"NVDA\", \"MSFT\", \"AMZN\", \"META\"],\n  \"datasets\": [\"FINRA_DARK_POOL\", \"SEC_FORM_4\", \"SEC_ODD_LOT\"],\n  \"lookbackDays\": 7,\n  \"finraTradingDays\": 5\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "stocks-http-apify",
+      "name": "Fetch US Alt-Data Signals (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "sig-insider-buy",
+              "leftValue": "={{ $json.signal }}",
+              "rightValue": "INSIDER_BUY",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "sig-high-short",
+              "leftValue": "={{ $json.signal }}",
+              "rightValue": "HIGH_SHORT_RATIO",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "sig-odd-lot",
+              "leftValue": "={{ $json.signal }}",
+              "rightValue": "ODD_LOT_TENDER",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      },
+      "id": "stocks-filter-signals",
+      "name": "Filter High-Conviction Signals",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "stocks-brief-text",
+              "name": "briefLine",
+              "value": "=[{{ $json.recordType }}] {{ $json.symbol }} ({{ $json.date }}) — Signal: {{ $json.signal }} | Value/Ratio: {{ $json.totalValueUsd || $json.shortVolumeRatio || $json.offerPriceMax || 'N/A' }} | {{ $json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "stocks-format-brief",
+      "name": "Format Alt-Data Brief",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "Weekdays 22:30 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch US Alt-Data Signals (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch US Alt-Data Signals (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Filter High-Conviction Signals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter High-Conviction Signals": {
+      "main": [
+        [
+          {
+            "node": "Format Alt-Data Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "actor": "francogb/us-stock-insider-darkpool-altdata"
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "name": "Pharma Phase 3 Biotech Catalyst Monitor (ClinicalTrials.gov + openFDA)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "pharma-weekly-trigger",
+      "name": "Weekly Monday 08:00 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/francogb~clinical-trials-openfda-pharma-api/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"datasets\": [\"CLINICAL_TRIALS\"],\n  \"conditionOrDisease\": \"oncology\",\n  \"trialStatuses\": [\"RECRUITING\"],\n  \"phases\": [\"PHASE3\"],\n  \"industrySponsorsOnly\": true,\n  \"maxResultsPerDataset\": 25\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "pharma-http-apify",
+      "name": "Query Phase 3 Industry Trials (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-contacts",
+              "leftValue": "={{ ($json.contactEmails || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "pharma-filter-contacts",
+      "name": "Keep Trials With Contact Emails",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "pharma-bd-digest",
+              "name": "catalystDigest",
+              "value": "=[{{ $json.recordId }}] {{ $json.sponsor }} — {{ $json.title }} | Enrollment: {{ $json.enrollmentCount || 'N/A' }} | Primary Completion: {{ $json.primaryCompletionDate || 'N/A' }} | Emails: {{ ($json.contactEmails || []).join(', ') }} | {{ $json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "pharma-format-digest",
+      "name": "Format Biotech BD Digest",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Monday 08:00 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Query Phase 3 Industry Trials (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Phase 3 Industry Trials (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Keep Trials With Contact Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Trials With Contact Emails": {
+      "main": [
+        [
+          {
+            "node": "Format Biotech BD Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "actor": "francogb/clinical-trials-openfda-pharma-api"
+  }
+}

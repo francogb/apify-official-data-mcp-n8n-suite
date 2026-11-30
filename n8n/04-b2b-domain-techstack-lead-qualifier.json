@@ -1,0 +1,187 @@
+{
+  "name": "B2B Domain Tech Stack & Email Lead Qualifier (Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "b2b-lead-qualify",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "domain-webhook-trigger",
+      "name": "Lead Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/francogb~b2b-domain-techstack-dns-email-intel/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ targets: $json.body?.targets || [$json.body?.target || 'bunq.com'], checkTechStackAndMeta: true, checkDnsAndEmail: true, checkRdapWhois: true, maxConcurrency: 8 }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "domain-http-apify",
+      "name": "Enrich Domain & Email (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-valid-mx",
+              "leftValue": "={{ $json.hasValidMx }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-sec-score",
+              "leftValue": "={{ $json.emailSecurityScore }}",
+              "rightValue": 50,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "domain-if-qualified",
+      "name": "Has Valid MX & Security >= 50?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead-qualified-flag",
+              "name": "qualification",
+              "value": "QUALIFIED",
+              "type": "string"
+            },
+            {
+              "id": "lead-provider",
+              "name": "emailProvider",
+              "value": "={{ $json.emailProvider || 'Unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "lead-stack",
+              "name": "techStack",
+              "value": "={{ ($json.techStack || []).join(', ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "domain-qualified-output",
+      "name": "Qualified Lead Output",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead-rejected-flag",
+              "name": "qualification",
+              "value": "LOW_TRUST_OR_NO_MX",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "domain-disqualified-output",
+      "name": "Risky / Disqualified Lead",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 400]
+    }
+  ],
+  "connections": {
+    "Lead Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Enrich Domain & Email (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrich Domain & Email (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Has Valid MX & Security >= 50?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Valid MX & Security >= 50?": {
+      "main": [
+        [
+          {
+            "node": "Qualified Lead Output",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Risky / Disqualified Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "actor": "francogb/b2b-domain-techstack-dns-email-intel"
+  }
+}

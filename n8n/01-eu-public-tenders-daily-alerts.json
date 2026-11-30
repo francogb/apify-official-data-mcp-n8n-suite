@@ -1,0 +1,169 @@
+{
+  "name": "EU Public Tenders Daily Alerts (Apify Official APIs)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "tenders-schedule-trigger",
+      "name": "Daily 08:00 Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/francogb~eu-public-tenders-aggregator/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"sources\": [\"TED_EU\", \"TENDERNED_NL\", \"BOAMP_FR\", \"UK_CONTRACTS_FINDER\"],\n  \"countries\": [\"NL\", \"FR\", \"ES\", \"DE\"],\n  \"keywords\": [\"software\", \"cloud\", \"cybersecurity\"],\n  \"publishedSinceDays\": 7,\n  \"onlyActive\": true,\n  \"minEstimatedValue\": 50000,\n  \"maxResultsPerSource\": 25\n}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "tenders-http-apify",
+      "name": "Fetch EU Public Tenders (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-active",
+              "leftValue": "={{ $json.isActive }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "tenders-filter-active",
+      "name": "Filter Active High-Value Tenders",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-summary",
+              "name": "alertText",
+              "value": "=[{{ $json.source }} | {{ $json.country }}] {{ $json.title }} — Buyer: {{ $json.buyerName }} | Value: {{ $json.estimatedValue || 'N/A' }} {{ $json.currency || '' }} | Deadline: {{ $json.deadlineDate || 'N/A' }} | {{ $json.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "tenders-format-summary",
+      "name": "Format Tender Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hooks.slack.com/services/REPLACE/WITH/WEBHOOK",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.alertText }) }}",
+        "options": {}
+      },
+      "id": "tenders-send-webhook",
+      "name": "Send Slack / Webhook Alert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1180, 300]
+    }
+  ],
+  "connections": {
+    "Daily 08:00 Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch EU Public Tenders (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch EU Public Tenders (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Filter Active High-Value Tenders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Active High-Value Tenders": {
+      "main": [
+        [
+          {
+            "node": "Format Tender Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Tender Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack / Webhook Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "actor": "francogb/eu-public-tenders-aggregator"
+  }
+}

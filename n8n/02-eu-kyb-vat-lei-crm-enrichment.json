@@ -1,0 +1,193 @@
+{
+  "name": "EU KYB VAT & LEI CRM Enrichment (Apify VIES + GLEIF)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "eu-kyb-verify",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "kyb-webhook-trigger",
+      "name": "CRM Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/francogb~eu-company-vat-lei-verifier/run-sync-get-dataset-items",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_APIFY_TOKEN"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ vatNumbers: $json.body?.vatNumber ? [$json.body.vatNumber] : [], companies: $json.body?.company ? [$json.body.company] : [], defaultCountry: $json.body?.country || '', enrichWebsite: true }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "kyb-http-apify",
+      "name": "Verify VAT & LEI (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-vat-valid",
+              "leftValue": "={{ $json.vatValid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-status-verified",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "VERIFIED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      },
+      "id": "kyb-if-verified",
+      "name": "Is KYB Verified?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "kyb-verified-status",
+              "name": "kybOutcome",
+              "value": "APPROVED",
+              "type": "string"
+            },
+            {
+              "id": "kyb-verified-entity",
+              "name": "legalName",
+              "value": "={{ $json.legalName || $json.vatName || $json.query }}",
+              "type": "string"
+            },
+            {
+              "id": "kyb-verified-lei",
+              "name": "lei",
+              "value": "={{ $json.lei || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "kyb-branch-verified",
+      "name": "CRM Approved Branch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "kyb-review-status",
+              "name": "kybOutcome",
+              "value": "MANUAL_REVIEW",
+              "type": "string"
+            },
+            {
+              "id": "kyb-review-reason",
+              "name": "statusDetail",
+              "value": "={{ $json.status || 'UNVERIFIED' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "kyb-branch-review",
+      "name": "Manual Review Branch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [940, 400]
+    }
+  ],
+  "connections": {
+    "CRM Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Verify VAT & LEI (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify VAT & LEI (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Is KYB Verified?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is KYB Verified?": {
+      "main": [
+        [
+          {
+            "node": "CRM Approved Branch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual Review Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "actor": "francogb/eu-company-vat-lei-verifier"
+  }
+}

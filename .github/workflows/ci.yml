@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Verify 7 MCP tools & schemas
+        run: |
+          python - << 'EOF'
+          import asyncio
+          from apify_official_data_mcp.server import mcp
+
+          tools = asyncio.run(mcp.list_tools())
+          assert len(tools) == 7, f"Expected 7 tools, got {len(tools)}"
+          for t in tools:
+              td = t.model_dump(by_alias=True)
+              ann = td.get("annotations") or {}
+              assert ann.get("readOnlyHint") is True, td["name"]
+              props = (td.get("inputSchema") or {}).get("properties") or {}
+              assert props, td["name"]
+              for pname, pschema in props.items():
+                  assert (pschema.get("description") or "").strip(), f"{td['name']}.{pname}"
+          print("Verified 7 MCP tools successfully.")
+          EOF
+
+      - name: Validate JSON files & n8n sticky notes
+        run: |
+          python - << 'EOF'
+          import glob, json
+
+          for path in ["glama.json", *sorted(glob.glob("mcp/*.json")), *sorted(glob.glob("n8n/*.json"))]:
+              with open(path, encoding="utf-8") as f:
+                  data = json.load(f)
+              if path.startswith("n8n"):
+                  sticky = sum(1 for n in data.get("nodes", []) if n.get("type") == "n8n-nodes-base.stickyNote")
+                  assert sticky >= 3, f"Expected >=3 sticky notes in {path}, got {sticky}"
+          print("All JSON configs and n8n workflows validated.")
+          EOF
+
+      - name: Check Python syntax
+        run: python -m compileall -q src examples

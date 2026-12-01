@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "apify-official-data-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "Installable MCP Server exposing 7 browserless official-API Apify Actors for EU tenders, EU VAT/LEI KYB, US insider/dark pool alt-data, B2B domain/DMARC intel, ClinicalTrials/openFDA, US federal contracts/grants, and OFAC/EU/UN sanctions screening."
 readme = "README.md"
 license = { text = "MIT" }

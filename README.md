@@ -1,28 +1,64 @@
-# Official-API B2B, Financial, GovCon & Compliance Suite for AI Agents (MCP) & n8n
+# Official-API B2B, Financial, GovCon & Compliance Suite (MCP Server & n8n)
 
-A curated suite of **7 fast, browserless, official-API Apify Actors** built for autonomous AI agents (**Claude Desktop**, **Cursor**, **LangGraph**, **MCP**) and workflow automation (**n8n**, **Make**, **Zapier**, **Python**).
+[![Glama.ai MCP Server](https://glama.ai/mcp/servers/francogb/apify-official-data-mcp-n8n-suite/badge)](https://glama.ai/mcp/servers/francogb/apify-official-data-mcp-n8n-suite)
 
-Every Actor queries primary government, regulatory, or DNS/HTTP sources directly—**zero Playwright, zero residential proxies, ~1–4s latency**, and strict `maxTotalChargeUsd` budget enforcement.
+An installable **Python MCP Server (`apify-official-data-mcp`)**, hosted Apify MCP config, and **7 importable n8n workflow templates** exposing **7 fast, browserless, official-API Apify Actors** for autonomous AI agents (**Claude Desktop**, **Cursor**, **LangGraph**) and workflow automation (**n8n**, **Make**, **Zapier**, **Python**).
 
----
+Every underlying Actor queries primary government, regulatory, or DNS/HTTP sources directly—**zero Playwright, zero residential proxies, ~1–4s latency**, and strict `maxTotalChargeUsd` budget enforcement.
 
-## 7 Included Apify Actors (Official APIs Only)
-
-| # | Actor | Official Sources | Core Use Cases | Starting Cost (PPE) | Store Link |
-| :-: | :--- | :--- | :--- | :--- | :--- |
-| 1 | `francogb/eu-public-tenders-aggregator` | TED Europa v3, TenderNed (NL), BOAMP (FR), UK Contracts Finder | Daily RFP & B2B government tender alerts | `$0.005` start + `$0.002/item` (`$0.0014` Gold+) | [View on Apify](https://apify.com/francogb/eu-public-tenders-aggregator) |
-| 2 | `francogb/eu-company-vat-lei-verifier` | European Commission VIES REST, GLEIF LEI v1, Website HTML | EU KYB/VAT validation, KvK/BORME IDs, CRM enrichment | `$0.005` start + `$0.004/item` (`$0.0025` Gold+) | [View on Apify](https://apify.com/francogb/eu-company-vat-lei-verifier) |
-| 3 | `francogb/us-stock-insider-darkpool-altdata` | SEC EDGAR Form 4 XML, SEC EFTS Odd-Lots, FINRA RegSHO | Quant alt-data, insider buying & dark pool signals | `$0.005` start + `$0.004/item` (`$0.0025` Gold+) | [View on Apify](https://apify.com/francogb/us-stock-insider-darkpool-altdata) |
-| 4 | `francogb/b2b-domain-techstack-dns-email-intel` | Cloudflare/Google DoH, RDAP (`rdap.org`), HTTP headers/HTML | Outbound lead qualification, 45+ tech stack & DMARC checks | `$0.005` start + `$0.003/item` (`$0.0015` Gold+) | [View on Apify](https://apify.com/francogb/b2b-domain-techstack-dns-email-intel) |
-| 5 | `francogb/clinical-trials-openfda-pharma-api` | ClinicalTrials.gov v2, openFDA Drugs@FDA, openFDA Recalls | Biotech catalyst tracking, Phase 3 trials & PI emails | `$0.005` start + `$0.004/item` (`$0.0025` Gold+) | [View on Apify](https://apify.com/francogb/clinical-trials-openfda-pharma-api) |
-| 6 | `francogb/us-federal-contracts-grants-api` | USASpending.gov v2, Grants.gov Search2 API | US federal GovCon contracts, grants & open RFPs | `$0.005` start + `$0.003/item` (`$0.0015` Gold+) | [View on Apify](https://apify.com/francogb/us-federal-contracts-grants-api) |
-| 7 | `francogb/global-sanctions-kyc-screening-api` | US OFAC SDN/Consolidated, EU FSF, UN XML, GLEIF LEI v1 | AML/KYC sanctions screening & LEI verification | `$0.005` start + `$0.004/item` (`$0.0025` Gold+) | [View on Apify](https://apify.com/francogb/global-sanctions-kyc-screening-api) |
+Listed on [Glama.ai MCP Servers](https://glama.ai/mcp/servers/francogb/apify-official-data-mcp-n8n-suite).
 
 ---
 
-## 1-Click AI Agent Setup (Apify MCP Server)
+## 7 Included Tools & Official-API Actors
 
-Preload all 7 Actors simultaneously in **Claude Desktop** (`mcp/claude_desktop_config.json`, OAuth) or **Cursor** (`mcp/cursor_mcp.json`):
+| # | MCP Tool Name | Official Sources | Apify Actor | Starting Cost (PPE) |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `search_eu_public_tenders` | TED Europa v3, TenderNed (NL), BOAMP (FR), UK Contracts Finder | [`francogb/eu-public-tenders-aggregator`](https://apify.com/francogb/eu-public-tenders-aggregator) | `$0.005` start + `$0.002/item` (`$0.0014` Gold+) |
+| 2 | `verify_eu_company_vat_lei` | European Commission VIES REST, GLEIF LEI v1, Website HTML | [`francogb/eu-company-vat-lei-verifier`](https://apify.com/francogb/eu-company-vat-lei-verifier) | `$0.005` start + `$0.004/item` (`$0.0025` Gold+) |
+| 3 | `scan_us_stock_insider_darkpool` | SEC EDGAR Form 4 XML, SEC EFTS Odd-Lots, FINRA RegSHO | [`francogb/us-stock-insider-darkpool-altdata`](https://apify.com/francogb/us-stock-insider-darkpool-altdata) | `$0.005` start + `$0.004/item` (`$0.0025` Gold+) |
+| 4 | `audit_b2b_domain_email_techstack` | Cloudflare/Google DoH, RDAP (`rdap.org`), HTTP headers/HTML | [`francogb/b2b-domain-techstack-dns-email-intel`](https://apify.com/francogb/b2b-domain-techstack-dns-email-intel) | `$0.005` start + `$0.003/item` (`$0.0015` Gold+) |
+| 5 | `search_clinical_trials_openfda` | ClinicalTrials.gov v2, openFDA Drugs@FDA, openFDA Recalls | [`francogb/clinical-trials-openfda-pharma-api`](https://apify.com/francogb/clinical-trials-openfda-pharma-api) | `$0.005` start + `$0.004/item` (`$0.0025` Gold+) |
+| 6 | `search_us_federal_contracts_grants` | USASpending.gov v2, Grants.gov Search2 API | [`francogb/us-federal-contracts-grants-api`](https://apify.com/francogb/us-federal-contracts-grants-api) | `$0.005` start + `$0.003/item` (`$0.0015` Gold+) |
+| 7 | `screen_global_sanctions_kyc` | US OFAC SDN/Consolidated, EU FSF, UN XML, GLEIF LEI v1 | [`francogb/global-sanctions-kyc-screening-api`](https://apify.com/francogb/global-sanctions-kyc-screening-api) | `$0.005` start + `$0.004/item` (`$0.0025` Gold+) |
+
+---
+
+## MCP Installation (Choose Local Stdio or Hosted Remote)
+
+### Option A — Local MCP Server via `uvx` / `pip` (Recommended for Claude Desktop & Cursor)
+
+Config file ready in [`mcp/local_stdio_mcp_config.json`](mcp/local_stdio_mcp_config.json):
+
+```json
+{
+  "mcpServers": {
+    "apify-official-data-suite": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/francogb/apify-official-data-mcp-n8n-suite",
+        "apify-official-data-mcp"
+      ],
+      "env": {
+        "APIFY_TOKEN": "<YOUR_APIFY_TOKEN>"
+      }
+    }
+  }
+}
+```
+
+Or install directly with `pip`:
+
+```bash
+pip install git+https://github.com/francogb/apify-official-data-mcp-n8n-suite
+export APIFY_TOKEN="YOUR_APIFY_TOKEN"
+apify-official-data-mcp
+```
+
+### Option B — Hosted Remote MCP Server (`mcp.apify.com`)
+
+Preload all 7 Actors directly without installing anything locally ([`mcp/claude_desktop_config.json`](mcp/claude_desktop_config.json) / [`mcp/cursor_mcp.json`](mcp/cursor_mcp.json)):
 
 ```json
 {
@@ -35,10 +71,10 @@ Preload all 7 Actors simultaneously in **Claude Desktop** (`mcp/claude_desktop_c
 ```
 
 ### Example Prompts Once Connected
-- *"Find active Dutch and French cybersecurity tenders published in the last 14 days via `eu-public-tenders-aggregator`."*
+- *"Use `search_eu_public_tenders` to find active Dutch and French cybersecurity tenders published in the last 14 days."*
 - *"Verify EU VAT `ESA15075062` and resolve GLEIF legal entity details for `ASML Holding` in `NL`."*
 - *"Scan `AAPL` and `NVDA` for SEC Form 4 insider trades and FINRA dark pool short-volume ratios."*
-- *"Check `bunq.com` and `stripe.com` for tech stack, Google/M365 MX records, DMARC policy, and domain age."*
+- *"Check `bunq.com` and `stripe.com` for tech stack, MX records, DMARC policy, and domain age."*
 - *"Pull recruiting Phase 3 oncology clinical trials from industry sponsors along with PI contact emails."*
 - *"Find 2026 US federal cybersecurity contracts over `$100,000` plus open Grants.gov funding calls."*
 - *"Screen `Sberbank` and `ASML Holding` against OFAC, EU, and UN sanctions lists with GLEIF LEI lookup."*
@@ -47,7 +83,7 @@ Preload all 7 Actors simultaneously in **Claude Desktop** (`mcp/claude_desktop_c
 
 ## Importable n8n Workflow Templates (`n8n/`)
 
-All 7 workflows use synchronous `run-sync-get-dataset-items` HTTP calls with placeholder `YOUR_APIFY_TOKEN` headers—import directly into n8n (**Workflows -> Import from File**):
+All 7 workflows include full canvas **Sticky Notes** (overview, setup guide, token warning, and section labels) and synchronous `run-sync-get-dataset-items` HTTP calls—ready to import into n8n (**Workflows -> Import from File**) or submit to the n8n Creators Library:
 
 | Template File | Trigger | Pipeline Logic |
 | :--- | :--- | :--- |
@@ -63,8 +99,6 @@ All 7 workflows use synchronous `run-sync-get-dataset-items` HTTP calls with pla
 
 ## Python & LangChain Quickstarts (`examples/`)
 
-### Standard `apify-client`
-
 ```bash
 export APIFY_TOKEN="YOUR_APIFY_TOKEN"
 pip install apify-client
@@ -73,16 +107,10 @@ python examples/python_apify_client_quickstart.py --actor federal
 
 Valid `--actor` options: `tenders`, `kyb`, `stocks`, `domains`, `pharma`, `federal`, `sanctions`, or `all`.
 
-### LangChain / MCP Streamable HTTP Client
-
-```bash
-export APIFY_TOKEN="YOUR_APIFY_TOKEN"
-pip install mcp langchain-mcp-adapters langchain-openai langgraph
-python examples/langchain_mcp_agent.py
-```
+See [`examples/langchain_mcp_agent.py`](examples/langchain_mcp_agent.py) for LangGraph + Apify MCP integration.
 
 ---
 
 ## License
 
-MIT
+MIT ([`LICENSE`](LICENSE))

@@ -3,6 +3,58 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## B2B Domain Tech Stack & Email Lead Qualifier\n\nEnriches inbound domains or emails with **45+ detected technologies**, **DNS/MX/SPF/DMARC deliverability**, and **RDAP domain age**, then routes qualified vs. risky leads automatically.\n\n### Prerequisites\n- An [Apify](https://apify.com) account and API token.\n\n### Setup & Test\n1. Open **Enrich Domain & Email (Apify)** and replace `YOUR_APIFY_TOKEN`.\n2. Trigger the webhook with `{\"targets\": [\"bunq.com\", \"info@asml.com\"]}`.\n3. Connect **Qualified Lead Output** to HubSpot/Pipedrive/Sheets.\n\nActor: https://apify.com/francogb/b2b-domain-techstack-dns-email-intel",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "domain-sticky-overview",
+      "name": "Overview & Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Configure Apify Token\nReplace `YOUR_APIFY_TOKEN` in the `Authorization: Bearer` header before running or activating.",
+        "height": 140,
+        "width": 260,
+        "color": 3
+      },
+      "id": "domain-sticky-warning",
+      "name": "Token Warning Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [420, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Webhook Intake & Domain Audit\nAccepts B2B domains/emails and runs HTML tech detection, DNS-over-HTTPS, and RDAP checks.",
+        "height": 230,
+        "width": 470,
+        "color": 7
+      },
+      "id": "domain-sticky-fetch",
+      "name": "Intake Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [190, 260]
+    },
+    {
+      "parameters": {
+        "content": "## Qualify by MX & Security Score\nApproves leads with valid MX and `emailSecurityScore >= 50` and flags weak domains.",
+        "height": 360,
+        "width": 460,
+        "color": 7
+      },
+      "id": "domain-sticky-route",
+      "name": "Qualification Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 170]
+    },
+    {
+      "parameters": {
         "httpMethod": "POST",
         "path": "b2b-lead-qualify",
         "responseMode": "lastNode",
@@ -12,7 +64,7 @@
       "name": "Lead Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300]
+      "position": [220, 340]
     },
     {
       "parameters": {
@@ -42,7 +94,7 @@
       "name": "Enrich Domain & Email (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 300]
+      "position": [460, 340]
     },
     {
       "parameters": {
@@ -79,7 +131,7 @@
       "name": "Has Valid MX & Security >= 50?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [700, 300]
+      "position": [700, 340]
     },
     {
       "parameters": {
@@ -111,7 +163,7 @@
       "name": "Qualified Lead Output",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [940, 200]
+      "position": [940, 230]
     },
     {
       "parameters": {
@@ -131,7 +183,7 @@
       "name": "Risky / Disqualified Lead",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [940, 400]
+      "position": [940, 410]
     }
   ],
   "connections": {

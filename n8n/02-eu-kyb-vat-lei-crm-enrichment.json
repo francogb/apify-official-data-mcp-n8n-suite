@@ -3,6 +3,58 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## EU KYB VAT & LEI Webhook Enrichment\n\nValidates EU VAT numbers against the official **European Commission VIES API**, resolves corporate registry details (KvK, BORME, Companies House) via **GLEIF LEI**, and routes verified entities vs. manual reviews.\n\n### Prerequisites\n- An [Apify](https://apify.com) account and API token.\n\n### Setup & Test\n1. Open **Verify VAT & LEI (Apify)** and replace `YOUR_APIFY_TOKEN`.\n2. Copy the **CRM Webhook Trigger** URL and POST JSON: `{\"vatNumber\": \"ESA15075062\", \"company\": \"ASML Holding\", \"country\": \"NL\"}`.\n3. Connect the Approved / Review branches to your CRM.\n\nActor: https://apify.com/francogb/eu-company-vat-lei-verifier",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "kyb-sticky-overview",
+      "name": "Overview & Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Configure Apify Token\nReplace `YOUR_APIFY_TOKEN` in the `Authorization: Bearer` header before testing or activating.",
+        "height": 140,
+        "width": 260,
+        "color": 3
+      },
+      "id": "kyb-sticky-warning",
+      "name": "Token Warning Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [420, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Webhook Intake & KYB Lookup\nReceives company payload and runs synchronous VIES VAT + GLEIF LEI + homepage checks.",
+        "height": 230,
+        "width": 470,
+        "color": 7
+      },
+      "id": "kyb-sticky-fetch",
+      "name": "Intake Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [190, 260]
+    },
+    {
+      "parameters": {
+        "content": "## Route KYB Outcome\nRoutes verified entities with legal name and LEI to CRM approval, and unverified cases to manual review.",
+        "height": 360,
+        "width": 460,
+        "color": 7
+      },
+      "id": "kyb-sticky-route",
+      "name": "Routing Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 170]
+    },
+    {
+      "parameters": {
         "httpMethod": "POST",
         "path": "eu-kyb-verify",
         "responseMode": "lastNode",
@@ -12,7 +64,7 @@
       "name": "CRM Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300]
+      "position": [220, 340]
     },
     {
       "parameters": {
@@ -42,7 +94,7 @@
       "name": "Verify VAT & LEI (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 300]
+      "position": [460, 340]
     },
     {
       "parameters": {
@@ -79,7 +131,7 @@
       "name": "Is KYB Verified?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [700, 300]
+      "position": [700, 340]
     },
     {
       "parameters": {
@@ -111,7 +163,7 @@
       "name": "CRM Approved Branch",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [940, 200]
+      "position": [940, 230]
     },
     {
       "parameters": {
@@ -137,7 +189,7 @@
       "name": "Manual Review Branch",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [940, 400]
+      "position": [940, 410]
     }
   ],
   "connections": {

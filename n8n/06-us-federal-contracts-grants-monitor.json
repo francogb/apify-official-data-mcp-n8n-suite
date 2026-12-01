@@ -3,6 +3,58 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## US Federal Contracts & Grants Monitor\n\nQueries **USASpending.gov v2** (awarded federal contracts/grants) and **Grants.gov Search2** (open & forecasted RFPs) on a weekly schedule and formats a GovCon opportunity digest.\n\n### Prerequisites\n- An [Apify](https://apify.com) account and API token.\n\n### Setup & Test\n1. Open **Fetch US Federal Contracts & Grants (Apify)** and replace `YOUR_APIFY_TOKEN`.\n2. Customize `keywords`, `minAwardAmount`, and date filters.\n3. Click **Test workflow** and connect your email, Slack, or CRM destination.\n\nActor: https://apify.com/francogb/us-federal-contracts-grants-api",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "fed-sticky-overview",
+      "name": "Overview & Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Configure Apify Token\nReplace `YOUR_APIFY_TOKEN` in the `Authorization: Bearer` header before running or activating.",
+        "height": 140,
+        "width": 260,
+        "color": 3
+      },
+      "id": "fed-sticky-warning",
+      "name": "Token Warning Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [420, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Weekly Schedule & Fetch\nRuns Mondays at 09:00 and pulls USASpending awards plus Grants.gov open opportunities.",
+        "height": 230,
+        "width": 470,
+        "color": 7
+      },
+      "id": "fed-sticky-fetch",
+      "name": "Fetch Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [190, 260]
+    },
+    {
+      "parameters": {
+        "content": "## Format GovCon Digest\nFormats each contract award or grant call with agency, USD amount, and direct source URL.",
+        "height": 230,
+        "width": 250,
+        "color": 7
+      },
+      "id": "fed-sticky-format",
+      "name": "Format Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 260]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [
             {
@@ -16,7 +68,7 @@
       "name": "Weekly Monday 09:00 Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [220, 340]
     },
     {
       "parameters": {
@@ -46,7 +98,7 @@
       "name": "Fetch US Federal Contracts & Grants (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 300]
+      "position": [460, 340]
     },
     {
       "parameters": {
@@ -66,7 +118,7 @@
       "name": "Format GovCon Digest",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [700, 300]
+      "position": [700, 340]
     }
   ],
   "connections": {

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "apify-official-data-suite": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/francogb/apify-official-data-mcp-n8n-suite",
+        "apify-official-data-mcp"
+      ],
+      "env": {
+        "APIFY_TOKEN": "<YOUR_APIFY_TOKEN>"
+      }
+    }
+  }
+}

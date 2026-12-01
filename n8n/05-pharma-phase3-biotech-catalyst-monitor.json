@@ -3,6 +3,58 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## Pharma Phase 3 Biotech Catalyst Monitor\n\nTracks recruiting **Phase 3 industry-sponsored clinical trials** on **ClinicalTrials.gov v2** (with Principal Investigator & site contact emails extracted) so biotech BD teams and analysts can act early.\n\n### Prerequisites\n- An [Apify](https://apify.com) account and API token.\n\n### Setup & Test\n1. Open **Query Phase 3 Industry Trials (Apify)** and replace `YOUR_APIFY_TOKEN`.\n2. Change `conditionOrDisease` (e.g. `oncology`, `obesity`, `alzheimer`) if needed.\n3. Click **Test workflow** and inspect the BD digest items.\n\nActor: https://apify.com/francogb/clinical-trials-openfda-pharma-api",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "pharma-sticky-overview",
+      "name": "Overview & Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Configure Apify Token\nReplace `YOUR_APIFY_TOKEN` in the `Authorization: Bearer` header before testing or activating.",
+        "height": 140,
+        "width": 260,
+        "color": 3
+      },
+      "id": "pharma-sticky-warning",
+      "name": "Token Warning Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [420, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Weekly Trigger & ClinicalTrials API\nRuns every Monday at 08:00 and pulls recruiting Phase 3 commercial studies.",
+        "height": 230,
+        "width": 470,
+        "color": 7
+      },
+      "id": "pharma-sticky-fetch",
+      "name": "Fetch Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [190, 260]
+    },
+    {
+      "parameters": {
+        "content": "## Filter Contacts & Format Digest\nKeeps trials with deduplicated study contact emails and formats a BD digest.",
+        "height": 230,
+        "width": 450,
+        "color": 7
+      },
+      "id": "pharma-sticky-format",
+      "name": "Format Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 260]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [
             {
@@ -16,7 +68,7 @@
       "name": "Weekly Monday 08:00 Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [220, 340]
     },
     {
       "parameters": {
@@ -46,7 +98,7 @@
       "name": "Query Phase 3 Industry Trials (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 300]
+      "position": [460, 340]
     },
     {
       "parameters": {
@@ -74,7 +126,7 @@
       "name": "Keep Trials With Contact Emails",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2,
-      "position": [700, 300]
+      "position": [700, 340]
     },
     {
       "parameters": {
@@ -94,7 +146,7 @@
       "name": "Format Biotech BD Digest",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [940, 300]
+      "position": [940, 340]
     }
   ],
   "connections": {

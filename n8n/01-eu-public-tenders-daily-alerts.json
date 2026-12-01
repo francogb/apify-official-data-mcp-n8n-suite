@@ -3,6 +3,58 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## EU & UK Public Tenders Daily Alerts\n\nAutomatically fetches live European public procurement tenders across **TED Europa v3, TenderNed (NL), BOAMP (FR), and UK Contracts Finder** every morning, filters active opportunities, and sends a formatted summary.\n\n### Prerequisites\n- An [Apify](https://apify.com) account and API token.\n- Slack or webhook endpoint for alerts.\n\n### Setup & Test\n1. Open **Fetch EU Public Tenders (Apify)** and replace `YOUR_APIFY_TOKEN` in the `Authorization` header.\n2. Adjust `countries`, `keywords`, and `minEstimatedValue` in the JSON body.\n3. Replace the Slack webhook URL in the final node.\n4. Click **Test workflow**, then toggle **Active**.\n\nActor: https://apify.com/francogb/eu-public-tenders-aggregator",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "tenders-sticky-overview",
+      "name": "Overview & Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Configure Apify Token\nReplace `YOUR_APIFY_TOKEN` in the `Authorization: Bearer` header before running or activating this workflow.",
+        "height": 140,
+        "width": 260,
+        "color": 3
+      },
+      "id": "tenders-sticky-warning",
+      "name": "Token Warning Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [420, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Trigger & Fetch EU Tenders\nRuns daily at 08:00 and queries all 4 official procurement portals in one synchronous HTTP call.",
+        "height": 230,
+        "width": 470,
+        "color": 7
+      },
+      "id": "tenders-sticky-fetch",
+      "name": "Fetch Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [190, 260]
+    },
+    {
+      "parameters": {
+        "content": "## Qualify & Deliver Alerts\nKeeps active tenders, builds a clean alert line with value and deadline, and posts to your webhook.",
+        "height": 230,
+        "width": 680,
+        "color": 7
+      },
+      "id": "tenders-sticky-deliver",
+      "name": "Deliver Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 260]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [
             {
@@ -16,7 +68,7 @@
       "name": "Daily 08:00 Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [220, 340]
     },
     {
       "parameters": {
@@ -46,7 +98,7 @@
       "name": "Fetch EU Public Tenders (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 300]
+      "position": [460, 340]
     },
     {
       "parameters": {
@@ -74,7 +126,7 @@
       "name": "Filter Active High-Value Tenders",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2,
-      "position": [700, 300]
+      "position": [700, 340]
     },
     {
       "parameters": {
@@ -94,7 +146,7 @@
       "name": "Format Tender Alert",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [940, 300]
+      "position": [940, 340]
     },
     {
       "parameters": {
@@ -109,7 +161,7 @@
       "name": "Send Slack / Webhook Alert",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1180, 300]
+      "position": [1180, 340]
     }
   ],
   "connections": {

@@ -3,6 +3,58 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## Global Sanctions & KYC Screening Webhook\n\nScreens onboarding individuals or companies against **US OFAC SDN**, **OFAC Consolidated**, **EU Financial Sanctions (FSF)**, **UN Security Council XML**, and **GLEIF LEI**, routing `CLEAR` vs. flagged entities.\n\n### Prerequisites\n- An [Apify](https://apify.com) account and API token.\n\n### Setup & Test\n1. Open **Screen Against OFAC, EU, UN & GLEIF (Apify)** and replace `YOUR_APIFY_TOKEN`.\n2. Trigger the webhook with `{\"queries\": [\"ASML Holding\", \"Sberbank\"]}`.\n3. Connect **Compliance Review Escalation** to your KYC queue.\n\nActor: https://apify.com/francogb/global-sanctions-kyc-screening-api",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "sanctions-sticky-overview",
+      "name": "Overview & Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Configure Apify Token\nReplace `YOUR_APIFY_TOKEN` in the `Authorization: Bearer` header before testing or activating.",
+        "height": 140,
+        "width": 260,
+        "color": 3
+      },
+      "id": "sanctions-sticky-warning",
+      "name": "Token Warning Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [420, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Onboarding Intake & Screening\nAccepts webhook queries and checks OFAC, EU, UN, and GLEIF concurrently.",
+        "height": 230,
+        "width": 470,
+        "color": 7
+      },
+      "id": "sanctions-sticky-fetch",
+      "name": "Intake Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [190, 260]
+    },
+    {
+      "parameters": {
+        "content": "## Route Clear vs. Compliance Review\nAuto-clears entities with zero hits (`CLEAR`) and escalates potential or confirmed matches.",
+        "height": 360,
+        "width": 460,
+        "color": 7
+      },
+      "id": "sanctions-sticky-route",
+      "name": "Routing Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 170]
+    },
+    {
+      "parameters": {
         "httpMethod": "POST",
         "path": "kyc-sanctions-screen",
         "responseMode": "lastNode",
@@ -12,7 +64,7 @@
       "name": "Onboarding Webhook Trigger",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300]
+      "position": [220, 340]
     },
     {
       "parameters": {
@@ -42,7 +94,7 @@
       "name": "Screen Against OFAC, EU, UN & GLEIF (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 300]
+      "position": [460, 340]
     },
     {
       "parameters": {
@@ -70,7 +122,7 @@
       "name": "Is Entity CLEAR?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [700, 300]
+      "position": [700, 340]
     },
     {
       "parameters": {
@@ -96,7 +148,7 @@
       "name": "Cleared Entity Output",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [940, 200]
+      "position": [940, 230]
     },
     {
       "parameters": {
@@ -122,7 +174,7 @@
       "name": "Compliance Review Escalation",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [940, 400]
+      "position": [940, 410]
     }
   ],
   "connections": {

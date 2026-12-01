@@ -3,6 +3,58 @@
   "nodes": [
     {
       "parameters": {
+        "content": "## US Stock Insider & Dark Pool Daily Brief\n\nCollects official **SEC EDGAR Form 4 insider buys/sells**, **FINRA RegSHO Dark Pool short-volume ratios**, and **SEC Odd-Lot tender offers** on weekdays and highlights high-conviction signals.\n\n### Prerequisites\n- An [Apify](https://apify.com) account and API token.\n\n### Setup & Test\n1. Open **Fetch US Alt-Data Signals (Apify)** and replace `YOUR_APIFY_TOKEN`.\n2. Edit `tickers` (or leave `[]` for market-wide scan) in the JSON body.\n3. Click **Test workflow**, then attach your Slack, Telegram, or Email node.\n\nActor: https://apify.com/francogb/us-stock-insider-darkpool-altdata",
+        "height": 340,
+        "width": 460,
+        "color": 4
+      },
+      "id": "stocks-sticky-overview",
+      "name": "Overview & Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -240]
+    },
+    {
+      "parameters": {
+        "content": "## Configure Apify Token\nReplace `YOUR_APIFY_TOKEN` in the `Authorization: Bearer` header before testing or scheduling.",
+        "height": 140,
+        "width": 260,
+        "color": 3
+      },
+      "id": "stocks-sticky-warning",
+      "name": "Token Warning Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [420, 120]
+    },
+    {
+      "parameters": {
+        "content": "## Schedule & Fetch Regulatory Feeds\nRuns Monday–Friday at 22:30 after US market close and fetches SEC + FINRA feeds.",
+        "height": 230,
+        "width": 470,
+        "color": 7
+      },
+      "id": "stocks-sticky-fetch",
+      "name": "Fetch Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [190, 260]
+    },
+    {
+      "parameters": {
+        "content": "## Filter & Format Alt-Data Brief\nIsolates `INSIDER_BUY`, `HIGH_SHORT_RATIO`, and `ODD_LOT_TENDER` signals into readable brief lines.",
+        "height": 230,
+        "width": 450,
+        "color": 7
+      },
+      "id": "stocks-sticky-format",
+      "name": "Format Section Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [680, 260]
+    },
+    {
+      "parameters": {
         "rule": {
           "interval": [
             {
@@ -16,7 +68,7 @@
       "name": "Weekdays 22:30 Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 300]
+      "position": [220, 340]
     },
     {
       "parameters": {
@@ -46,7 +98,7 @@
       "name": "Fetch US Alt-Data Signals (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 300]
+      "position": [460, 340]
     },
     {
       "parameters": {
@@ -92,7 +144,7 @@
       "name": "Filter High-Conviction Signals",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2,
-      "position": [700, 300]
+      "position": [700, 340]
     },
     {
       "parameters": {
@@ -112,7 +164,7 @@
       "name": "Format Alt-Data Brief",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [940, 300]
+      "position": [940, 340]
     }
   ],
   "connections": {

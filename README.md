@@ -94,6 +94,7 @@ All 7 workflows include full canvas **Sticky Notes** (overview, setup guide, tok
 | [`n8n/05-pharma-phase3-biotech-catalyst-monitor.json`](n8n/05-pharma-phase3-biotech-catalyst-monitor.json) | Weekly Monday (`08:00`) | Query Phase 3 industry trials -> Filter trials with `contactEmails` -> Biotech BD digest |
 | [`n8n/06-us-federal-contracts-grants-monitor.json`](n8n/06-us-federal-contracts-grants-monitor.json) | Weekly Monday (`09:00`) | Query USASpending contracts + Grants.gov opportunities -> Format GovCon digest |
 | [`n8n/07-global-sanctions-kyc-webhook-screening.json`](n8n/07-global-sanctions-kyc-webhook-screening.json) | Webhook (`POST`) | Screen onboarding entities vs. OFAC/EU/UN/GLEIF -> Branch `CLEAR` vs. `COMPLIANCE_ESCALATION` |
+| [`n8n/08-eu-kyb-aml-sanctions-ai-onboarding-pipeline.json`](n8n/08-eu-kyb-aml-sanctions-ai-onboarding-pipeline.json) | Webhook (`POST`) | **Flagship End-to-End Pipeline**: Input validation -> EU VIES VAT + GLEIF LEI -> OFAC/EU/UN Sanctions -> Deterministic Risk Engine -> OpenAI Compliance Memo -> Google Sheets Audit Log -> 3-Way Slack & HTTP Routing (`200`/`202`/`403`) |
 
 ---
 

@@ -1,0 +1,725 @@
+{
+  "name": "Automated EU KYB & Global Sanctions AML Onboarding Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Automated EU KYB & Global Sanctions AML Onboarding\n\n### How it works\nThis end-to-end compliance workflow automates European B2B customer onboarding by chaining two official-API Apify Actors with deterministic risk scoring, an AI executive memo, Google Sheets audit logging, and 3-way Slack and webhook routing:\n1. Validates incoming POST requests (`company` or `vatNumber`) and rejects malformed payloads with HTTP `400`.\n2. Verifies EU VAT via European Commission VIES and resolves legal entity IDs (GLEIF LEI, KvK, BORME) using `francogb/eu-company-vat-lei-verifier`.\n3. Screens both the submitted and legal names against US OFAC SDN/Consolidated, EU Financial Sanctions (FSF), and UN Security Council lists using `francogb/global-sanctions-kyc-screening-api`.\n4. Computes a deterministic decision (`AUTO_APPROVE`, `MANUAL_REVIEW`, or `BLOCK_HIGH_RISK`), generates a concise compliance memo with OpenAI, appends an immutable row to Google Sheets, and routes Slack alerts plus webhook responses.\n\n### Setup\n1. Create one n8n **Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer <YOUR_APIFY_TOKEN>`) and assign it to both Apify HTTP Request nodes.\n2. Connect your OpenAI, Google Sheets, and Slack credentials.\n3. Replace `REPLACE_WITH_GOOGLE_SHEET_ID` with your Google Sheet ID containing a `Compliance_Audit_Log` tab.\n4. Test by POSTing `{\"company\": \"ASML Holding\", \"vatNumber\": \"NL803441529B01\", \"country\": \"NL\"}` to the webhook URL.\n\n### Customization\nAdjust `minMatchScore` (default `82`) in the Sanctions node, tune risk thresholds inside **Calculate Deterministic Compliance Risk**, or swap Slack for Jira, HubSpot, or email notifications.\n\nActors: https://apify.com/francogb/eu-company-vat-lei-verifier | https://apify.com/francogb/global-sanctions-kyc-screening-api",
+        "height": 470,
+        "width": 620,
+        "color": 1
+      },
+      "id": "kyb-aml-sticky-overview",
+      "name": "Overview & Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [160, -340]
+    },
+    {
+      "parameters": {
+        "content": "## Credentials Required\nCreate one reusable n8n **Header Auth** credential (`Authorization: Bearer <token>`) and attach it to both Apify HTTP nodes. Never hardcode API keys directly in headers.",
+        "height": 150,
+        "width": 520,
+        "color": 3
+      },
+      "id": "kyb-aml-sticky-warning",
+      "name": "Credentials Warning",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [940, -60]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Intake & Input Validation\nAccepts onboarding payloads, sanitizes fields, and rejects empty requests with HTTP `400`.",
+        "height": 480,
+        "width": 900,
+        "color": 7
+      },
+      "id": "kyb-aml-sticky-sec1",
+      "name": "Section 1 Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [200, 180]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Dual Official-API Enrichment\nRuns VIES VAT + GLEIF LEI verification, then screens resolved legal names against OFAC, EU, and UN sanctions.",
+        "height": 260,
+        "width": 730,
+        "color": 7
+      },
+      "id": "kyb-aml-sticky-sec2",
+      "name": "Section 2 Enrichment",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1130, 150]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Risk Scoring, AI Memo & Audit Log\nComputes deterministic risk, writes an AI compliance brief, and logs every check to Google Sheets.",
+        "height": 470,
+        "width": 760,
+        "color": 7
+      },
+      "id": "kyb-aml-sticky-sec3",
+      "name": "Section 3 AI Audit",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1890, 150]
+    },
+    {
+      "parameters": {
+        "content": "## 4. 3-Way Risk Routing & Alerts\nAuto-approves clean entities (`200`), routes ambiguous checks to review (`202`), and escalates sanctions hits (`403`).",
+        "height": 600,
+        "width": 820,
+        "color": 7
+      },
+      "id": "kyb-aml-sticky-sec4",
+      "name": "Section 4 Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [2680, 10]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "kyb-aml-onboarding",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-intake",
+      "name": "Onboarding Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 320]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "intake-company",
+              "name": "company",
+              "value": "={{ ($json.body?.company || '').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "intake-vat",
+              "name": "vatNumber",
+              "value": "={{ ($json.body?.vatNumber || '').toString().replace(/\\s+/g, '').toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "intake-country",
+              "name": "country",
+              "value": "={{ ($json.body?.country || '').toString().trim().toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "intake-req-vat",
+              "name": "requesterVatNumber",
+              "value": "={{ ($json.body?.requesterVatNumber || '').toString().replace(/\\s+/g, '').toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "intake-valid",
+              "name": "hasValidInput",
+              "value": "={{ Boolean(($json.body?.company || '').toString().trim() || ($json.body?.vatNumber || '').toString().trim()) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "intake-ts",
+              "name": "receivedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-normalize-intake",
+      "name": "Normalize & Sanitize Intake",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [470, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-input",
+              "leftValue": "={{ $json.hasValidInput }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "node-validate-input",
+      "name": "Validate Required Fields",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 320]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ERROR', error: 'Provide at least company or vatNumber in the JSON request body.' }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "node-respond-400",
+      "name": "Respond 400 Invalid Input",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [930, 500]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/francogb~eu-company-vat-lei-verifier/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ vatNumbers: $json.vatNumber ? [$json.vatNumber] : [], companies: $json.company ? [$json.company] : [], defaultCountry: $json.country || '', requesterVatNumber: $json.requesterVatNumber || '', enrichWebsite: true }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "node-apify-kyb",
+      "name": "Verify EU VAT & GLEIF LEI (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [930, 260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const intake = $('Normalize & Sanitize Intake').first().json;\nconst kybItems = $input.all().map((i) => i.json);\n\nlet vatRecord = kybItems.find((r) => r.vatValid !== null && r.vatValid !== undefined) || {};\nlet leiRecord = kybItems.find((r) => r.lei) || kybItems[0] || {};\n\nconst candidateNames = [\n  intake.company,\n  leiRecord.legalName,\n  vatRecord.vatName,\n]\n  .map((v) => (v || '').toString().trim())\n  .filter(Boolean);\n\nconst seen = new Set();\nconst screeningQueries = [];\nfor (const name of candidateNames) {\n  const key = name.toLowerCase();\n  if (!seen.has(key)) {\n    seen.add(key);\n    screeningQueries.push(name);\n  }\n}\n\nreturn [\n  {\n    json: {\n      company: intake.company || leiRecord.legalName || vatRecord.vatName || intake.vatNumber,\n      vatNumber: intake.vatNumber || '',\n      country: intake.country || leiRecord.country || '',\n      receivedAt: intake.receivedAt,\n      vatValid: vatRecord.vatValid ?? null,\n      viesRequestIdentifier: vatRecord.viesRequestIdentifier || '',\n      lei: leiRecord.lei || '',\n      legalName: leiRecord.legalName || vatRecord.vatName || '',\n      entityStatus: leiRecord.entityStatus || '',\n      registrationNumber: leiRecord.registrationNumber || '',\n      website: leiRecord.website || '',\n      screeningQueries: screeningQueries.length ? screeningQueries : [intake.vatNumber],\n    },\n  },\n];"
+      },
+      "id": "node-prepare-sanctions",
+      "name": "Prepare Sanctions Screening Queries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1180, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/francogb~global-sanctions-kyc-screening-api/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ queries: $json.screeningQueries, lists: ['OFAC_SDN', 'OFAC_CONSOLIDATED', 'EU_SANCTIONS', 'UN_SANCTIONS'], entityType: 'ALL', minMatchScore: 82, maxMatchesPerQuery: 5, enrichWithGleif: false }) }}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "node-apify-sanctions",
+      "name": "Screen OFAC, EU & UN Sanctions (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1440, 260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const kyb = $('Prepare Sanctions Screening Queries').first().json;\nconst screeningItems = $input.all().map((i) => i.json);\n\nlet highestScore = 0;\nlet worstRiskLevel = 'LOW';\nlet topMatchName = '';\nlet topMatchProgram = '';\nconst matchedListsSet = new Set();\nconst riskRank = { LOW: 0, MEDIUM: 1, HIGH: 2 };\n\nfor (const item of screeningItems) {\n  const score = Number(item.highestScore || 0);\n  const risk = (item.riskLevel || 'LOW').toUpperCase();\n  if (Array.isArray(item.matchedLists)) {\n    for (const lst of item.matchedLists) matchedListsSet.add(lst);\n  }\n  if (score > highestScore) {\n    highestScore = score;\n    topMatchName = item.topMatchName || '';\n    topMatchProgram = item.topMatchProgram || '';\n  }\n  if ((riskRank[risk] || 0) > (riskRank[worstRiskLevel] || 0)) {\n    worstRiskLevel = risk;\n  }\n}\n\nconst matchedLists = Array.from(matchedListsSet);\nlet decision = 'AUTO_APPROVE';\nlet decisionReason = 'KYB verified and zero sanctions matches across OFAC, EU, and UN lists.';\n\nif (worstRiskLevel === 'HIGH' || highestScore >= 90) {\n  decision = 'BLOCK_HIGH_RISK';\n  decisionReason = `High-confidence sanctions match (${highestScore}%) against ${matchedLists.join(', ')}: ${topMatchName}.`;\n} else if (\n  worstRiskLevel === 'MEDIUM' ||\n  kyb.vatValid === false ||\n  (kyb.vatValid !== true && !kyb.lei)\n) {\n  decision = 'MANUAL_REVIEW';\n  decisionReason = worstRiskLevel === 'MEDIUM'\n    ? `Potential fuzzy sanctions match (${highestScore}%) requires analyst verification.`\n    : 'Entity could not be fully verified via VIES VAT or active GLEIF LEI.';\n}\n\nconst summaryPayload = {\n  ...kyb,\n  sanctionsRisk: worstRiskLevel,\n  highestScore,\n  matchedLists: matchedLists.join(', '),\n  topMatchName,\n  topMatchProgram,\n  decision,\n  decisionReason,\n  screenedAt: new Date().toISOString(),\n};\n\nsummaryPayload.llmPrompt = [\n  'Write a concise 3-bullet KYB/AML compliance audit note (under 90 words total) based strictly on these verified facts. Do not invent any data.',\n  `Entity: ${summaryPayload.company} (Legal Name: ${summaryPayload.legalName || 'N/A'}, Country: ${summaryPayload.country || 'N/A'})`,\n  `EU VAT (${summaryPayload.vatNumber || 'none'}): valid=${summaryPayload.vatValid}, VIES Ref=${summaryPayload.viesRequestIdentifier || 'N/A'}`,\n  `GLEIF LEI: ${summaryPayload.lei || 'N/A'} (Status: ${summaryPayload.entityStatus || 'N/A'}, Registry ID: ${summaryPayload.registrationNumber || 'N/A'})`,\n  `Sanctions Screening (OFAC/EU/UN): risk=${summaryPayload.sanctionsRisk}, highestScore=${summaryPayload.highestScore}%, lists=[${summaryPayload.matchedLists || 'none'}], topMatch=${summaryPayload.topMatchName || 'none'}`,\n  `Automated Decision: ${summaryPayload.decision} (${summaryPayload.decisionReason})`,\n].join('\\n');\n\nreturn [{ json: summaryPayload }];"
+      },
+      "id": "node-risk-engine",
+      "name": "Calculate Deterministic Compliance Risk",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1700, 260]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.llmPrompt }}",
+        "options": {}
+      },
+      "id": "node-ai-memo",
+      "name": "Generate AI Compliance Memo",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [1940, 260]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "node-openai-model",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [1940, 480]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "audit-screened-at",
+              "name": "screenedAt",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.screenedAt }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-company",
+              "name": "company",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.company }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-vat",
+              "name": "vatNumber",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.vatNumber }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-vat-valid",
+              "name": "vatValid",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.vatValid }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-lei",
+              "name": "lei",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.lei }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-legal-name",
+              "name": "legalName",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.legalName }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-risk",
+              "name": "sanctionsRisk",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.sanctionsRisk }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-score",
+              "name": "highestScore",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.highestScore }}",
+              "type": "number"
+            },
+            {
+              "id": "audit-lists",
+              "name": "matchedLists",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.matchedLists }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-decision",
+              "name": "decision",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.decision }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-reason",
+              "name": "decisionReason",
+              "value": "={{ $('Calculate Deterministic Compliance Risk').first().json.decisionReason }}",
+              "type": "string"
+            },
+            {
+              "id": "audit-memo",
+              "name": "aiComplianceMemo",
+              "value": "={{ $json.text || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-attach-memo",
+      "name": "Attach AI Memo to Audit Record",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [2200, 260]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Compliance_Audit_Log",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "node-sheets-audit",
+      "name": "Log Compliance Audit Trail (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2440, 260]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "AUTO_APPROVE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "AUTO_APPROVE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "MANUAL_REVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "MANUAL_REVIEW"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "BLOCK_HIGH_RISK",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "BLOCK_HIGH_RISK"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-route-decision",
+      "name": "Route by Compliance Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [2720, 260]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "node-respond-200",
+      "name": "Respond 200 Auto-Approved",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [3000, 100]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#compliance-review",
+          "mode": "name"
+        },
+        "text": "=*KYB/AML Manual Review Required*\\n• Entity: {{ $json.company }} (LEI: {{ $json.lei || 'N/A' }})\\n• VAT Valid: {{ $json.vatValid }} | Sanctions Risk: {{ $json.sanctionsRisk }} ({{ $json.highestScore }}%)\\n• Reason: {{ $json.decisionReason }}\\n\\n{{ $json.aiComplianceMemo }}",
+        "otherOptions": {}
+      },
+      "id": "node-slack-review",
+      "name": "Notify Compliance Review (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [3000, 260]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Attach AI Memo to Audit Record').first().json) }}",
+        "options": {
+          "responseCode": 202
+        }
+      },
+      "id": "node-respond-202",
+      "name": "Respond 202 Pending Review",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [3260, 260]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#compliance-alerts",
+          "mode": "name"
+        },
+        "text": "=*URGENT: High-Risk Sanctions Hit — Onboarding Blocked*\\n• Entity: {{ $json.company }}\\n• Score: {{ $json.highestScore }}% | Lists: {{ $json.matchedLists }}\\n• Reason: {{ $json.decisionReason }}\\n\\n{{ $json.aiComplianceMemo }}",
+        "otherOptions": {}
+      },
+      "id": "node-slack-block",
+      "name": "Escalate High-Risk Hit (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [3000, 440]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Attach AI Memo to Audit Record').first().json) }}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "node-respond-403",
+      "name": "Respond 403 Compliance Hold",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [3260, 440]
+    }
+  ],
+  "connections": {
+    "Onboarding Intake Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize & Sanitize Intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize & Sanitize Intake": {
+      "main": [
+        [
+          {
+            "node": "Validate Required Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Required Fields": {
+      "main": [
+        [
+          {
+            "node": "Verify EU VAT & GLEIF LEI (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Invalid Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify EU VAT & GLEIF LEI (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Sanctions Screening Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Sanctions Screening Queries": {
+      "main": [
+        [
+          {
+            "node": "Screen OFAC, EU & UN Sanctions (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Screen OFAC, EU & UN Sanctions (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Calculate Deterministic Compliance Risk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Deterministic Compliance Risk": {
+      "main": [
+        [
+          {
+            "node": "Generate AI Compliance Memo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate AI Compliance Memo",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate AI Compliance Memo": {
+      "main": [
+        [
+          {
+            "node": "Attach AI Memo to Audit Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach AI Memo to Audit Record": {
+      "main": [
+        [
+          {
+            "node": "Log Compliance Audit Trail (Google Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Compliance Audit Trail (Google Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Route by Compliance Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Compliance Decision": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Auto-Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Compliance Review (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalate High-Risk Hit (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Compliance Review (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Respond 202 Pending Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate High-Risk Hit (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Respond 403 Compliance Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

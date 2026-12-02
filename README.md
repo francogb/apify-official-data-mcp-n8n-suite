@@ -87,7 +87,7 @@ All 7 workflows include full canvas **Sticky Notes** (overview, setup guide, tok
 
 | Template File | Trigger | Pipeline Logic |
 | :--- | :--- | :--- |
-| [`n8n/01-eu-public-tenders-daily-alerts.json`](n8n/01-eu-public-tenders-daily-alerts.json) | Daily Schedule (`08:00`) | Fetch active EU/UK tenders -> Filter active/high-value -> Format digest -> Webhook/Slack alert |
+| [`n8n/01-eu-public-tenders-daily-alerts.json`](n8n/01-eu-public-tenders-daily-alerts.json) | Daily Schedule (`08:00`) | **End-to-End RFP Pipeline**: Fetch EU/UK tenders -> Deduplicate vs. Google Sheets -> OpenAI Bid/No-Bid Fit Score (`1–10`) -> Save Tracker -> 3-Way Slack Priority Routing |
 | [`n8n/02-eu-kyb-vat-lei-crm-enrichment.json`](n8n/02-eu-kyb-vat-lei-crm-enrichment.json) | Webhook (`POST`) | Validate VAT & LEI via VIES + GLEIF -> Branch `Verified` vs. `Needs Review` |
 | [`n8n/03-us-stock-insider-darkpool-daily-brief.json`](n8n/03-us-stock-insider-darkpool-daily-brief.json) | Weekdays (`22:30`) | Fetch SEC Form 4 + FINRA + Odd-Lots -> Filter `INSIDER_BUY`, `HIGH_SHORT_RATIO`, `ODD_LOT_TENDER` -> Alert digest |
 | [`n8n/04-b2b-domain-techstack-lead-qualifier.json`](n8n/04-b2b-domain-techstack-lead-qualifier.json) | Webhook (`POST`) | Audit domain/email -> Filter `hasValidMx && emailSecurityScore >= 50` -> Qualified Lead payload |

@@ -1,57 +1,83 @@
 {
-  "name": "EU Public Tenders Daily Alerts (Apify Official APIs)",
+  "name": "AI EU Public Tenders Qualification, Deduplication & Slack Alerts",
   "nodes": [
     {
       "parameters": {
-        "content": "## EU & UK Public Tenders Daily Alerts\n\nAutomatically fetches live European public procurement tenders across **TED Europa v3, TenderNed (NL), BOAMP (FR), and UK Contracts Finder** every morning, filters active opportunities, and sends a formatted summary.\n\n### Prerequisites\n- An [Apify](https://apify.com) account and API token.\n- Slack or webhook endpoint for alerts.\n\n### Setup & Test\n1. Open **Fetch EU Public Tenders (Apify)** and replace `YOUR_APIFY_TOKEN` in the `Authorization` header.\n2. Adjust `countries`, `keywords`, and `minEstimatedValue` in the JSON body.\n3. Replace the Slack webhook URL in the final node.\n4. Click **Test workflow**, then toggle **Active**.\n\nActor: https://apify.com/francogb/eu-public-tenders-aggregator",
-        "height": 340,
-        "width": 460,
-        "color": 4
+        "content": "## AI EU & UK Public Tenders Qualification Pipeline\n\n### How it works\nThis end-to-end RFP intelligence workflow monitors **TED Europa v3, TenderNed (NL), BOAMP (FR), and UK Contracts Finder** every morning using `francogb/eu-public-tenders-aggregator`, deduplicates tenders against your Google Sheets history, scores each new opportunity with OpenAI against your Ideal Customer Profile (ICP), logs all scored notices, and routes high-priority bids to Slack:\n1. Runs daily at 08:00 and loads your editable search filters and company ICP profile.\n2. Fetches live EU/UK tenders via Apify while simultaneously reading previously seen tender IDs from Google Sheets.\n3. Deduplicates and keeps only active, unseen tenders—stopping cleanly with zero AI spend on quiet days.\n4. Evaluates each new tender with OpenAI (`gpt-4o-mini`) to produce a 1–10 fit score, `BID`/`REVIEW`/`SKIP` recommendation, and rationale.\n5. Logs every scored tender to Google Sheets and routes high-priority bids and watchlist items to dedicated Slack channels.\n\n### Setup\n1. Create one n8n **Header Auth** credential (`Name`: `Authorization`, `Value`: `Bearer <YOUR_APIFY_TOKEN>`) and select it in **Fetch EU & UK Public Tenders (Apify)**.\n2. Connect your Google Sheets, OpenAI, and Slack credentials.\n3. Replace `REPLACE_WITH_GOOGLE_SHEET_ID` in both Google Sheets nodes with your sheet ID containing an `EU_Tenders_Tracker` tab.\n4. Edit `countries`, `keywords`, `cpvCodes`, and `companyIcpProfile` inside **Configure Search & ICP Criteria**, then click **Test workflow**.\n\n### Customization\nAdjust the score threshold inside **Route by Bid Fit Priority**, swap Slack for Teams/HubSpot/Email, or narrow `sources` to specific European countries.\n\nActor: https://apify.com/francogb/eu-public-tenders-aggregator",
+        "height": 470,
+        "width": 640,
+        "color": 1
       },
-      "id": "tenders-sticky-overview",
-      "name": "Overview & Setup Instructions",
+      "id": "tenders-pro-sticky-overview",
+      "name": "Overview & Setup Guide",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [160, -240]
+      "position": [160, -340]
     },
     {
       "parameters": {
-        "content": "## Configure Apify Token\nReplace `YOUR_APIFY_TOKEN` in the `Authorization: Bearer` header before running or activating this workflow.",
-        "height": 140,
-        "width": 260,
+        "content": "## Credentials Required\nCreate an n8n **Header Auth** credential (`Authorization: Bearer <token>`) for Apify and replace `REPLACE_WITH_GOOGLE_SHEET_ID` in both Google Sheets nodes before activating.",
+        "height": 150,
+        "width": 480,
         "color": 3
       },
-      "id": "tenders-sticky-warning",
-      "name": "Token Warning Note",
+      "id": "tenders-pro-sticky-warning",
+      "name": "Credentials Warning",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [420, 120]
+      "position": [680, -60]
     },
     {
       "parameters": {
-        "content": "## Trigger & Fetch EU Tenders\nRuns daily at 08:00 and queries all 4 official procurement portals in one synchronous HTTP call.",
-        "height": 230,
-        "width": 470,
+        "content": "## 1. Schedule, ICP Config & Parallel Fetch\nTriggers at 08:00, loads your ICP filters, and fetches live tenders alongside seen IDs from Google Sheets.",
+        "height": 460,
+        "width": 700,
         "color": 7
       },
-      "id": "tenders-sticky-fetch",
-      "name": "Fetch Section Note",
+      "id": "tenders-pro-sticky-sec1",
+      "name": "Section 1 Fetch",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [190, 260]
+      "position": [200, 190]
     },
     {
       "parameters": {
-        "content": "## Qualify & Deliver Alerts\nKeeps active tenders, builds a clean alert line with value and deadline, and posts to your webhook.",
-        "height": 230,
-        "width": 680,
+        "content": "## 2. Merge & Deduplicate New Tenders\nWaits for both branches, removes previously processed IDs, and stops cleanly if nothing new arrived.",
+        "height": 460,
+        "width": 700,
         "color": 7
       },
-      "id": "tenders-sticky-deliver",
-      "name": "Deliver Section Note",
+      "id": "tenders-pro-sticky-sec2",
+      "name": "Section 2 Deduplicate",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [680, 260]
+      "position": [930, 190]
+    },
+    {
+      "parameters": {
+        "content": "## 3. AI Bid/No-Bid Qualification & Tracking\nScores each unseen tender against your ICP using OpenAI, parses JSON safely, and appends to Google Sheets.",
+        "height": 460,
+        "width": 740,
+        "color": 7
+      },
+      "id": "tenders-pro-sticky-sec3",
+      "name": "Section 3 AI Score",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1660, 190]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Priority-Based Slack Routing\nSends high-fit bids (`BID`) to `#rfp-high-priority`, borderline matches (`REVIEW`) to `#rfp-watchlist`, and archives skips.",
+        "height": 540,
+        "width": 540,
+        "color": 7
+      },
+      "id": "tenders-pro-sticky-sec4",
+      "name": "Section 4 Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [2430, 70]
     },
     {
       "parameters": {
@@ -64,41 +90,116 @@
           ]
         }
       },
-      "id": "tenders-schedule-trigger",
-      "name": "Daily 08:00 Trigger",
+      "id": "node-schedule-0800",
+      "name": "Daily 08:00 Schedule Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [220, 340]
+      "position": [240, 340]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-countries",
+              "name": "countries",
+              "value": "={{ ['NL', 'FR', 'DE', 'ES', 'GB'] }}",
+              "type": "array"
+            },
+            {
+              "id": "cfg-keywords",
+              "name": "keywords",
+              "value": "={{ ['cloud', 'cybersecurity', 'software', 'data platform'] }}",
+              "type": "array"
+            },
+            {
+              "id": "cfg-cpv",
+              "name": "cpvCodes",
+              "value": "={{ ['72', '48'] }}",
+              "type": "array"
+            },
+            {
+              "id": "cfg-min-val",
+              "name": "minEstimatedValue",
+              "value": 50000,
+              "type": "number"
+            },
+            {
+              "id": "cfg-icp",
+              "name": "companyIcpProfile",
+              "value": "European B2B cloud architecture, cybersecurity, and custom software consultancy targeting EUR 50k-2M public-sector IT tenders in NL, FR, DE, ES, and UK.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-config-icp",
+      "name": "Configure Search & ICP Criteria",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [470, 340]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://api.apify.com/v2/acts/francogb~eu-public-tenders-aggregator/run-sync-get-dataset-items",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "Bearer YOUR_APIFY_TOKEN"
-            },
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"sources\": [\"TED_EU\", \"TENDERNED_NL\", \"BOAMP_FR\", \"UK_CONTRACTS_FINDER\"],\n  \"countries\": [\"NL\", \"FR\", \"ES\", \"DE\"],\n  \"keywords\": [\"software\", \"cloud\", \"cybersecurity\"],\n  \"publishedSinceDays\": 7,\n  \"onlyActive\": true,\n  \"minEstimatedValue\": 50000,\n  \"maxResultsPerSource\": 25\n}",
+        "jsonBody": "={{ JSON.stringify({ sources: ['TED_EU', 'TENDERNED_NL', 'BOAMP_FR', 'UK_CONTRACTS_FINDER'], countries: $json.countries, keywords: $json.keywords, cpvCodes: $json.cpvCodes, publishedSinceDays: 7, onlyActive: true, minEstimatedValue: $json.minEstimatedValue, maxResultsPerSource: 25 }) }}",
         "options": {
           "timeout": 60000
         }
       },
-      "id": "tenders-http-apify",
-      "name": "Fetch EU Public Tenders (Apify)",
+      "id": "node-fetch-apify-tenders",
+      "name": "Fetch EU & UK Public Tenders (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [460, 340]
+      "position": [710, 270]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "EU_Tenders_Tracker",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "node-read-seen-sheets",
+      "name": "Load Seen Tender IDs (Google Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [710, 490],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "node-merge-wait",
+      "name": "Wait for Tenders & Sheet History",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [970, 340]
+    },
+    {
+      "parameters": {
+        "jsCode": "const config = $('Configure Search & ICP Criteria').first().json;\nconst rawTenders = $('Fetch EU & UK Public Tenders (Apify)').all().map((i) => i.json);\nconst seenRows = $('Load Seen Tender IDs (Google Sheets)').all().map((i) => i.json);\n\nconst seenIds = new Set(\n  seenRows\n    .map((r) => (r.tenderId || r.id || '').toString().trim())\n    .filter(Boolean)\n);\n\nconst freshItems = [];\nfor (const t of rawTenders) {\n  const tid = (t.id || '').toString().trim();\n  if (!tid || seenIds.has(tid) || t.isActive === false) {\n    continue;\n  }\n  seenIds.add(tid);\n  const daysLeft = typeof t.daysUntilDeadline === 'number' ? t.daysUntilDeadline : null;\n  const urgency = daysLeft !== null && daysLeft <= 14 ? 'URGENT' : 'STANDARD';\n  const cpvList = Array.isArray(t.cpvCodes) ? t.cpvCodes.join(', ') : '';\n\n  const llmPrompt = [\n    'Evaluate this European public tender against the company ICP. Respond ONLY with valid minified JSON containing keys: fitScore (integer 1-10), recommendation (\"BID\" | \"REVIEW\" | \"SKIP\"), rationale (max 35 words), keyRisks (max 20 words).',\n    `Company ICP: ${config.companyIcpProfile}`,\n    `Source: ${t.source || 'N/A'} | Country: ${t.country || 'N/A'} | Value: ${t.estimatedValue || 'N/A'} ${t.currency || ''}`,\n    `Buyer: ${t.buyerName || 'N/A'} | Deadline: ${t.deadlineDate || 'N/A'} (${daysLeft ?? 'N/A'} days left) | CPV: ${cpvList || 'N/A'}`,\n    `Title: ${t.title || ''}`,\n    `Description: ${(t.description || '').toString().slice(0, 900)}`,\n  ].join('\\n');\n\n  freshItems.push({\n    json: {\n      hasNewTenders: true,\n      tenderId: tid,\n      source: t.source || '',\n      country: t.country || '',\n      title: t.title || '',\n      buyerName: t.buyerName || '',\n      estimatedValue: t.estimatedValue ?? null,\n      currency: t.currency || '',\n      publicationDate: t.publicationDate || '',\n      deadlineDate: t.deadlineDate || '',\n      daysUntilDeadline: daysLeft,\n      urgency,\n      cpvCodes: cpvList,\n      url: t.url || '',\n      llmPrompt,\n    },\n  });\n}\n\nif (!freshItems.length) {\n  return [{ json: { hasNewTenders: false } }];\n}\n\nreturn freshItems;"
+      },
+      "id": "node-dedupe-filter",
+      "name": "Filter Active & Deduplicate New Tenders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1210, 340]
     },
     {
       "parameters": {
@@ -110,8 +211,8 @@
           },
           "conditions": [
             {
-              "id": "cond-active",
-              "leftValue": "={{ $json.isActive }}",
+              "id": "cond-has-new-tenders",
+              "leftValue": "={{ $json.hasNewTenders }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
@@ -122,87 +223,359 @@
           "combinator": "and"
         }
       },
-      "id": "tenders-filter-active",
-      "name": "Filter Active High-Value Tenders",
-      "type": "n8n-nodes-base.filter",
+      "id": "node-if-new-tenders",
+      "name": "Has New Unseen Tenders?",
+      "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [700, 340]
+      "position": [1440, 340]
+    },
+    {
+      "parameters": {},
+      "id": "node-noop-empty",
+      "name": "No New Tenders (Stop)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1700, 520]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "promptType": "define",
+        "text": "={{ $json.llmPrompt }}",
+        "options": {}
+      },
+      "id": "node-ai-score-tender",
+      "name": "Score Bid Fit With AI (LLM Chain)",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [1700, 270]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "node-openai-tenders",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [1700, 470]
+    },
+    {
+      "parameters": {
+        "jsCode": "const tenders = $('Has New Unseen Tenders?').all();\nconst llmOutputs = $input.all();\nconst results = [];\n\nfor (let idx = 0; idx < llmOutputs.length; idx++) {\n  const tender = (tenders[idx] && tenders[idx].json) ? tenders[idx].json : {};\n  const rawText = (llmOutputs[idx].json.text || '').toString().trim();\n  const cleaned = rawText.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/```$/i, '').trim();\n\n  let parsed = { fitScore: 5, recommendation: 'REVIEW', rationale: 'Manual review recommended (non-JSON LLM output).', keyRisks: '' };\n  try {\n    const obj = JSON.parse(cleaned);\n    const score = Math.max(1, Math.min(10, Number(obj.fitScore) || 5));\n    let rec = (obj.recommendation || '').toString().toUpperCase();\n    if (!['BID', 'REVIEW', 'SKIP'].includes(rec)) {\n      rec = score >= 7 ? 'BID' : score >= 5 ? 'REVIEW' : 'SKIP';\n    }\n    parsed = {\n      fitScore: score,\n      recommendation: rec,\n      rationale: (obj.rationale || '').toString().trim(),\n      keyRisks: (obj.keyRisks || '').toString().trim(),\n    };\n  } catch (e) {\n    // Fallback preserved above\n  }\n\n  results.push({\n    json: {\n      tenderId: tender.tenderId || '',\n      source: tender.source || '',\n      country: tender.country || '',\n      title: tender.title || '',\n      buyerName: tender.buyerName || '',\n      estimatedValue: tender.estimatedValue ?? '',\n      currency: tender.currency || '',\n      deadlineDate: tender.deadlineDate || '',\n      daysUntilDeadline: tender.daysUntilDeadline ?? '',\n      urgency: tender.urgency || 'STANDARD',\n      cpvCodes: tender.cpvCodes || '',\n      fitScore: parsed.fitScore,\n      recommendation: parsed.recommendation,\n      rationale: parsed.rationale,\n      keyRisks: parsed.keyRisks,\n      url: tender.url || '',\n      scoredAt: new Date().toISOString(),\n    },\n  });\n}\n\nreturn results;"
+      },
+      "id": "node-parse-ai-score",
+      "name": "Parse AI Score & Merge Tender Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1960, 270]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "EU_Tenders_Tracker",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "node-save-sheets-tenders",
+      "name": "Save Scored Tender to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2200, 270]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
             {
-              "id": "field-summary",
-              "name": "alertText",
-              "value": "=[{{ $json.source }} | {{ $json.country }}] {{ $json.title }} — Buyer: {{ $json.buyerName }} | Value: {{ $json.estimatedValue || 'N/A' }} {{ $json.currency || '' }} | Deadline: {{ $json.deadlineDate || 'N/A' }} | {{ $json.url }}",
-              "type": "string"
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.recommendation }}",
+                    "rightValue": "BID",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "BID"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.recommendation }}",
+                    "rightValue": "REVIEW",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "REVIEW"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.recommendation }}",
+                    "rightValue": "SKIP",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SKIP"
             }
           ]
         },
         "options": {}
       },
-      "id": "tenders-format-summary",
-      "name": "Format Tender Alert",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [940, 340]
+      "id": "node-route-bid-priority",
+      "name": "Route by Bid Fit Priority",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [2460, 270]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://hooks.slack.com/services/REPLACE/WITH/WEBHOOK",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ text: $json.alertText }) }}",
-        "options": {}
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#rfp-high-priority",
+          "mode": "name"
+        },
+        "text": "=*HIGH-PRIORITY EU TENDER [Score {{ $json.fitScore }}/10 | {{ $json.urgency }}]*\\n• *[{{ $json.source }} | {{ $json.country }}]* {{ $json.title }}\\n• Buyer: {{ $json.buyerName }} | Value: {{ $json.estimatedValue || 'N/A' }} {{ $json.currency }}\\n• Deadline: {{ $json.deadlineDate || 'N/A' }} ({{ $json.daysUntilDeadline }} days left)\\n• Why bid: {{ $json.rationale }}\\n• Risks: {{ $json.keyRisks || 'None flagged' }}\\n• Link: {{ $json.url }}",
+        "otherOptions": {}
       },
-      "id": "tenders-send-webhook",
-      "name": "Send Slack / Webhook Alert",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [1180, 340]
+      "id": "node-slack-high-priority",
+      "name": "Send High-Priority Bid Alert (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2740, 140]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#rfp-watchlist",
+          "mode": "name"
+        },
+        "text": "=*EU Tender Watchlist [Score {{ $json.fitScore }}/10]*\\n• [{{ $json.source }} | {{ $json.country }}] {{ $json.title }} — Buyer: {{ $json.buyerName }} | Deadline: {{ $json.deadlineDate || 'N/A' }}\\n• Note: {{ $json.rationale }}\\n• Link: {{ $json.url }}",
+        "otherOptions": {}
+      },
+      "id": "node-slack-watchlist",
+      "name": "Send Watchlist Digest (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [2740, 320]
+    },
+    {
+      "parameters": {},
+      "id": "node-noop-skip",
+      "name": "Archive Low-Fit Tender (Stop)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [2740, 490]
     }
   ],
   "connections": {
-    "Daily 08:00 Trigger": {
+    "Daily 08:00 Schedule Trigger": {
       "main": [
         [
           {
-            "node": "Fetch EU Public Tenders (Apify)",
+            "node": "Configure Search & ICP Criteria",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch EU Public Tenders (Apify)": {
+    "Configure Search & ICP Criteria": {
       "main": [
         [
           {
-            "node": "Filter Active High-Value Tenders",
+            "node": "Fetch EU & UK Public Tenders (Apify)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Load Seen Tender IDs (Google Sheets)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter Active High-Value Tenders": {
+    "Fetch EU & UK Public Tenders (Apify)": {
       "main": [
         [
           {
-            "node": "Format Tender Alert",
+            "node": "Wait for Tenders & Sheet History",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Format Tender Alert": {
+    "Load Seen Tender IDs (Google Sheets)": {
       "main": [
         [
           {
-            "node": "Send Slack / Webhook Alert",
+            "node": "Wait for Tenders & Sheet History",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait for Tenders & Sheet History": {
+      "main": [
+        [
+          {
+            "node": "Filter Active & Deduplicate New Tenders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Active & Deduplicate New Tenders": {
+      "main": [
+        [
+          {
+            "node": "Has New Unseen Tenders?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has New Unseen Tenders?": {
+      "main": [
+        [
+          {
+            "node": "Score Bid Fit With AI (LLM Chain)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No New Tenders (Stop)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Score Bid Fit With AI (LLM Chain)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Bid Fit With AI (LLM Chain)": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Score & Merge Tender Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Score & Merge Tender Data": {
+      "main": [
+        [
+          {
+            "node": "Save Scored Tender to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Scored Tender to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Route by Bid Fit Priority",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Bid Fit Priority": {
+      "main": [
+        [
+          {
+            "node": "Send High-Priority Bid Alert (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Watchlist Digest (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive Low-Fit Tender (Stop)",
             "type": "main",
             "index": 0
           }
@@ -215,7 +588,6 @@
     "executionOrder": "v1"
   },
   "meta": {
-    "templateCredsSetupCompleted": false,
-    "actor": "francogb/eu-public-tenders-aggregator"
+    "templateCredsSetupCompleted": false
   }
 }
